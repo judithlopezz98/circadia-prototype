@@ -1,0 +1,40 @@
+name: Temporary unpack prototype
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Replace repository contents from archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          rm -rf /tmp/unpacked
+          mkdir -p /tmp/unpacked
+          unzip -q circadia-prototype.zip -d /tmp/unpacked
+          rm -rf /tmp/unpacked/__MACOSX
+          find /tmp/unpacked -name .DS_Store -delete
+          if [ ! -f /tmp/unpacked/index.html ]; then
+            count=$(find /tmp/unpacked -mindepth 1 -maxdepth 1 | wc -l)
+            only=$(find /tmp/unpacked -mindepth 1 -maxdepth 1 -print -quit)
+            if [ "$count" -eq 1 ] && [ -d "$only" ]; then
+              mv "$only" /tmp/unpacked-root
+              rm -rf /tmp/unpacked
+              mv /tmp/unpacked-root /tmp/unpacked
+            fi
+          fi
+          test -f /tmp/unpacked/index.html
+          test -f /tmp/unpacked/README.md
+          test -n "$(find /tmp/unpacked/.github/workflows -maxdepth 1 -type f \( -name '*.yml' -o -name '*.yaml' \) -print -quit)"
+          find /tmp/unpacked -type f | sort
+          find . -mindepth 1 -maxdepth 1 ! -name .git ! -name .github -exec rm -rf {} +
+          rsync -a --exclude .github /tmp/unpacked/ ./
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git status --short
+          git commit -m "Use standard 390x844 phone frame"
+          git push
