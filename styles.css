@@ -757,7 +757,7 @@ body { background: linear-gradient(150deg, #d7f36a 0%, #9fe8d8 42%, #12b8a6 78%,
 .phone-btn-power { right: -4px; top: 190px; height: 92px; }
 .phone-btn-vol-up { left: -4px; top: 168px; height: 56px; }
 .phone-btn-vol-down { left: -4px; top: 232px; height: 56px; }
-.app-frame { width: 417px; height: 876px; max-height: calc(100dvh - 96px); min-height: 600px; border: 12px solid #101613; border-radius: 56px; box-shadow: 0 34px 80px rgba(9, 45, 40, .38), 0 6px 18px rgba(9, 45, 40, .25), inset 0 0 0 2px #2a3531; }
+.app-frame { width: 414px; height: 868px; max-height: none; min-height: 868px; flex: none; border: 12px solid #101613; border-radius: 54px; box-sizing: border-box; box-shadow: 0 34px 80px rgba(9, 45, 40, .38), 0 6px 18px rgba(9, 45, 40, .25), inset 0 0 0 2px #2a3531; }
 .app-frame::before { content: ''; position: absolute; z-index: 95; top: 10px; left: 50%; transform: translateX(-50%); width: 112px; height: 28px; border-radius: 20px; background: #101613; pointer-events: none; }
 .app-frame::after { content: ''; position: absolute; z-index: 95; bottom: 6px; left: 50%; transform: translateX(-50%); width: 134px; height: 5px; border-radius: 3px; background: rgba(23, 60, 54, .35); pointer-events: none; }
 .statusbar { padding-top: 14px; }
@@ -776,4 +776,9 @@ button:focus-visible, input:focus-visible, select:focus-visible, .steps-card:foc
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}
+@media (min-width: 601px) {
+  html, body { height: 100%; overflow: hidden; }
+  .shell { height: 100dvh; min-height: 0; padding: 12px; overflow: hidden; }
+  .phone-wrap { transform: scale(min(1, calc((100dvh - 70px) / 868))); transform-origin: center center; }
 }
