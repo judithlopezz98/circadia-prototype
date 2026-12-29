@@ -19,9 +19,14 @@ const days = [
   { short: 'SAT', date: '17', title: 'Day off', time: 'Recovery day', type: 'Off', hours: 0 },
   { short: 'SUN', date: '18', title: 'Rest day', time: 'No shift planned', type: 'Off', hours: 0 },
 ];
-days.forEach((shift) => {
-  shift.isoDate = `2026-10-${shift.date}`;
-  shift.onboarding = Number(shift.date) >= 15;
+const demoToday = todayISO();
+const demoMonthStart = `${demoToday.slice(0, 7)}-01`;
+days.forEach((shift, index) => {
+  const date = new Date(); date.setDate(date.getDate() + index - 4);
+  shift.isoDate = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+  shift.short = new Intl.DateTimeFormat('en', { weekday: 'short' }).format(date).toUpperCase();
+  shift.date = String(date.getDate()).padStart(2, '0');
+  shift.onboarding = index >= 4;
 });
 
 const state = {
@@ -31,7 +36,7 @@ const state = {
   guestPreview: false, onboardingComplete: onboardingWasCompleted,
   scrollPositions: {}, profilePhoto: '', profileInfo: { birthDate: '', workplace: [], department: [], license: '', specialty: [], role: ['Registered nurse'], workplaceOther: '', departmentOther: '', specialtyOther: '', roleOther: '' },
   selectedWellbeingTool: 'light', toolReturnPage: 'Today', wellbeingPreferences: { light: 'Daylight before shift', caffeine: 'Stop by 14:00', nap: '20 minutes' },
-  tab: 'Today', scheduleView: 'Week', selectedDate: '2026-10-15', monthCursor: '2026-10-01', weekStart: '2026-10-12',
+  tab: 'Today', scheduleView: 'Week', selectedDate: demoToday, monthCursor: demoMonthStart, weekStart: mondayOfISO(demoToday),
   mood: 'Sleepy', moodEntries: readStoredArray('circadia-mood-checkins'), sleepEntries: readStoredArray('circadia-sleep-checkins'),
   cycleDraftFlow: 'medium', cycleDraftDays: 3,
   sleep: 6, sleepSource: 'Enter manually', cycle: true, periodStarts: readStoredArray('circadia-period-starts'), showCycleForm: false, cycleDraftDate: todayISO(),
@@ -41,7 +46,7 @@ const state = {
     { id: 'rest', title: 'Your sleep window is ready', category: 'REST PLAN', message: 'Your plan is shaped around your upcoming shifts.', time: 'Today · 8:00 AM', icon: 'bed', page: 'Today', read: false },
     { id: 'recovery', title: 'Small check-ins add up', category: 'RECOVERY', message: 'Add a sleep check-in after your next rest.', time: 'Yesterday', icon: 'heart', page: 'Recovery', read: true },
   ], notificationOpen: false,
-  shifts: readStoredArray('circadia-shifts').length ? readStoredArray('circadia-shifts') : [...days], profileDetail: '', profileReturnPage: 'Profile', shiftDate: '2026-10-15', shiftReturnPage: 'Schedule', shiftEditing: '',
+  shifts: readStoredArray('circadia-shifts').length ? readStoredArray('circadia-shifts') : [...days], profileDetail: '', profileReturnPage: 'Profile', shiftDate: demoToday, shiftReturnPage: 'Schedule', shiftEditing: '',
   newShiftType: 'night', reminderTiming: '1 hour before', hospitalSharing: false, readNotifications: false,
   sleepPreference: 'After work', sleepGoal: '8 hours', weeklySummary: true, scheduleChanged: false, toastTimer: null, toastMessage: '', toastExpiresAt: 0, loadingTimer: null,
 };
@@ -92,7 +97,7 @@ function header() {
 }
 
 function nav() {
-  return `<nav class="bottom-nav" aria-label="Main navigation">${['Today', 'Schedule', 'Recovery', 'Profile'].map((name) => `<button class="nav-item ${state.tab === name ? 'active' : ''}" data-page="${name}"><span class="nav-icon">${icon(symbols[name], 14)}</span><span>${name}</span></button>`).join('')}</nav>`;
+  return `<nav class="bottom-nav" aria-label="Main navigation">${['Today', 'Schedule', 'Recovery', 'Profile'].map((name) => `<button class="nav-item ${state.tab === name ? 'active' : ''}" data-page="${name}" ${state.tab === name ? 'aria-current="page"' : ''}><span class="nav-icon">${icon(symbols[name], 14)}</span><span>${name}</span></button>`).join('')}</nav>`;
 }
 
 function progress(step) {
@@ -107,11 +112,11 @@ function onboarding() {
   if (state.step === 0) return `${progress(0)}<p class="eyebrow">PERSONAL SUPPORT FOR SHIFT WORK</p><h1>Your shifts change. Your recovery plan adapts.</h1><p class="subhead">Practical sleep and recovery support shaped around the shifts you actually work.</p><div class="card callout-blue onboarding-callout"><span class="callout-icon">${icon('heart', 20)}</span><div><p class="eyebrow">BUILT FOR ROTATING SHIFTS</p><p class="fine">More room for your life between shifts.</p></div></div><button class="btn" data-action="next">Set up my schedule <span>${icon('arrow', 17)}</span></button><div class="onboarding-account-links"><button data-action="auth-create">Create an account</button><span>Already have an account?</span><button data-action="auth-login">Log in</button></div>`;
   if (state.step === 1) {
     const patterns = [['Day shifts', 'Mostly daytime hours', 'sun'], ['Night shifts', 'Mostly overnight hours', 'moon'], ['Rotating shifts', 'Different shifts across the week', 'shiftCycle']];
-    return `${progress(1)}<p class="eyebrow">FIRST, A LITTLE ABOUT YOU</p><h1>What kind of shifts do you work?</h1><p class="subhead">We’ll shape your preview around the way you work.</p><label class="field-label onboarding-name-field">YOUR NAME<input class="field" type="text" autocomplete="name" placeholder="Jamie Morgan" value="${escapeHtml(state.userName)}" data-user-name></label><p class="eyebrow onboarding-pattern-label">SHIFT PATTERN</p>${patterns.map(([name, detail, iconName]) => `<button class="option ${state.workPattern === name ? 'selected' : ''}" data-select-pattern="${name}"><span class="option-copy"><span class="option-icon">${icon(iconName, 14)}</span><span><strong>${name}</strong><small>${detail}</small></span></span><span class="radio"></span></button>`).join('')}<p class="helper">We’ll use your upcoming shifts to time your sleep and recovery guidance.</p><button class="btn" data-action="next">Continue <span>${icon('arrow', 12)}</span></button><button class="btn ghost" data-action="back">← Back</button>`;
+    return `${progress(1)}<p class="eyebrow">FIRST, A LITTLE ABOUT YOU</p><h1>What kind of shifts do you work?</h1><p class="subhead">We’ll shape your preview around the way you work.</p><label class="field-label onboarding-name-field">YOUR NAME<input class="field" type="text" autocomplete="name" placeholder="Jamie Morgan" value="${escapeHtml(state.userName)}" data-user-name></label><p class="eyebrow onboarding-pattern-label">SHIFT PATTERN</p>${patterns.map(([name, detail, iconName]) => `<button class="option ${state.workPattern === name ? 'selected' : ''}" data-select-pattern="${name}" aria-pressed="${state.workPattern === name}"><span class="option-copy"><span class="option-icon">${icon(iconName, 14)}</span><span><strong>${name}</strong><small>${detail}</small></span></span><span class="radio"></span></button>`).join('')}<p class="helper">We’ll use your upcoming shifts to time your sleep and recovery guidance.</p><button class="btn" data-action="next">Continue <span>${icon('arrow', 12)}</span></button><button class="btn ghost" data-action="back">← Back</button>`;
   }
   if (state.step === 2) {
     const methods = [['Connect your calendar', 'Automatically import your upcoming shifts.', 'calendarAdd'], ['Enter shifts manually', 'Add shifts yourself, one by one.', 'pencil'], ['Upload a schedule', 'Upload your photo, screenshot, PDF, spreadsheet or WhatsApp screenshot.', 'imageUpload']];
-    return `${progress(2)}<p class="eyebrow">YOUR PLAN STARTS HERE</p><h1>Add your upcoming shifts.</h1><p class="subhead">Choose how you received your schedule.</p>${methods.map(([name, detail, iconName]) => `<button class="option ${state.rosterMethod === name ? 'selected' : ''}" data-select-method="${name}"><span class="option-copy"><span class="option-icon">${icon(iconName, 14)}</span><span><strong>${name}</strong><small>${detail}</small></span></span><span class="radio"></span></button>`).join('')}<p class="helper">You’ll review every shift before it appears in your plan.</p><button class="btn" data-action="next">Continue <span>${icon('arrow', 12)}</span></button><button class="btn ghost" data-action="back">← Back</button>`;
+    return `${progress(2)}<p class="eyebrow">YOUR PLAN STARTS HERE</p><h1>Add your upcoming shifts.</h1><p class="subhead">Choose how you received your schedule.</p>${methods.map(([name, detail, iconName]) => `<button class="option ${state.rosterMethod === name ? 'selected' : ''}" data-select-method="${name}" aria-pressed="${state.rosterMethod === name}"><span class="option-copy"><span class="option-icon">${icon(iconName, 14)}</span><span><strong>${name}</strong><small>${detail}</small></span></span><span class="radio"></span></button>`).join('')}<p class="helper">You’ll review every shift before it appears in your plan.</p><button class="btn" data-action="next">Continue <span>${icon('arrow', 12)}</span></button><button class="btn ghost" data-action="back">← Back</button>`;
   }
   return `${progress(3)}<p class="eyebrow">YOUR NEXT FEW SHIFTS</p><h1>Make it yours.</h1><p class="subhead">Choose a shift to review or edit it. You can update this later.</p><div class="roster-rows">${state.shifts.filter((shift) => shift.onboarding).map((shift, i) => shiftEditor(shift, i)).join('')}</div><button class="btn secondary roster-add" data-action="add-row">${icon('plus', 15)} Add another shift</button><div class="card total-card"><p class="eyebrow">ROSTER TOTAL</p><strong>${rosterHours()}h scheduled this week</strong></div><button class="btn" data-action="next">Build my plan <span>${icon('arrow', 17)}</span></button><button class="btn ghost" data-action="back">${icon('arrowLeft', 16)} Back</button>`;
 }
@@ -128,14 +133,14 @@ function shiftEditor(shift, i) {
 
 function timeline() {
   const lanes = [['Sleep', '09:00–15:30 · Sleep', 'sleep'], ['Night shift', '19:00–07:30 · Shift', 'shift'], ['Light example', '17:00–18:30 · Light', 'light'], ['Nap example', '15:30–17:00 · Nap', 'nap']];
-  return `<div class="card deep"><p class="eyebrow">SHIFT-AWARE OVERVIEW</p><h2>Your 24-hour rhythm</h2><p class="fine" style="color:var(--lime); margin-bottom:10px">24-hour scale&nbsp; · &nbsp;NOW 17:56</p><div class="timeline-axis"><span>00</span><span>06</span><span>12</span><span>18</span><span>24</span></div>${lanes.map(([name, time, tone]) => `<div class="lane"><div class="lane-label"><span>${name}</span><span>${time}</span></div><div class="track"><i class="segment ${tone}"></i></div></div>`).join('')}<p class="fine" style="margin-top:14px">Your night shift runs 19:00–07:30 on Fri, Oct 16. Plan time for rest and prepare for work around the rest of your day.</p></div>`;
+  return `<div class="card deep"><p class="eyebrow">SHIFT-AWARE OVERVIEW</p><h2>Your 24-hour rhythm</h2><p class="fine" style="color:var(--lime); margin-bottom:10px">24-hour scale&nbsp; · &nbsp;NOW 17:56</p><div class="timeline-axis"><span>00</span><span>06</span><span>12</span><span>18</span><span>24</span></div>${lanes.map(([name, time, tone]) => `<div class="lane"><div class="lane-label"><span>${name}</span><span>${time}</span></div><div class="track"><i class="segment ${tone}"></i></div></div>`).join('')}<p class="fine" style="margin-top:14px">Your night shift runs 19:00–07:30 tonight. Plan time for rest and prepare for work around the rest of your day.</p></div>`;
 }
 
 function today() {
-  const nextShift = state.shifts.find((shift) => shift.isoDate === '2026-10-15' && shift.type !== 'Off');
+  const nextShift = state.shifts.find((shift) => shift.isoDate === demoToday && shift.type !== 'Off');
   const nextType = nextShift?.type === 'Day Shift' ? 'Day' : 'Night';
   const firstName = state.userName.trim().split(/\s+/)[0] || 'there';
-  return `<p class="eyebrow">THURSDAY, OCTOBER 15</p><h1>Good afternoon, ${escapeHtml(firstName)}.</h1><p class="subhead">A little support for your next shift.</p><div class="card lime today-next-shift" data-action="edit-shift" data-date="${nextShift?.isoDate || '2026-10-15'}"><div class="card-title-row"><p class="eyebrow">NEXT SHIFT · TAP TO EDIT</p><span class="pill dark">${icon(nextType === 'Night' ? 'moon' : 'sun', 16)} ${nextType} Shift</span></div><h2 class="shift-time">${nextShift?.time || '19:00 – 07:30'}</h2><p class="fine">Thu, Oct 15 · starts in 1h 04m</p></div><div class="card sleep-window"><div class="card-title-row"><p class="eyebrow">REST PLAN</p><span class="pill">After work</span></div><h2>Your sleep window</h2><p class="strong-time">09:00–15:30</p><span class="pill aqua">6h 30m</span><p class="fine sleep-copy">Plan time to rest after work and before your next commitment.</p></div>${timeline()}<div class="section-heading"><p class="eyebrow">AROUND YOUR SHIFT</p><h2>One useful next step</h2></div>${[['sun', 'LIGHT', 'Plan your light exposure', 'Think about the light you’ll have at work and on your commute.'], ['coffee', 'CAFFEINE', 'Check in on caffeine', 'Notice when you have caffeine and how it affects your rest later.'], ['bed', 'NAP', 'Make room for a nap', 'If you plan to nap, leave yourself time to wake before heading in.']].map(([iconName, label, title, detail]) => `<div class="card steps-card" role="button" tabindex="0" aria-label="${title}. ${detail}" data-action="wellbeing-tool" data-tool="${label.toLowerCase()}"><span class="step-icon">${icon(iconName, 14)}</span><div><p class="eyebrow">${label}</p><h3>${title}</h3><p>${detail}</p></div><span class="open-link">Open ${icon('arrow', 9)}</span></div>`).join('')}<div class="card mint recovery-card"><p class="eyebrow">RECOVERY</p><h3>Build your sleep picture</h3><p class="fine">Add a sleep check-in after your next rest. Your recent entries will appear here.</p><button class="link-button" data-page="Recovery">View recovery ${icon('arrow', 10)}</button></div>`;
+  return `<p class="eyebrow">${new Date().toLocaleDateString('en', { weekday: 'long', month: 'long', day: 'numeric' }).toUpperCase()}</p><h1>Good afternoon, ${escapeHtml(firstName)}.</h1><p class="subhead">A little support for your next shift.</p><div class="card lime today-next-shift" data-action="edit-shift" data-date="${nextShift?.isoDate || demoToday}"><div class="card-title-row"><p class="eyebrow">NEXT SHIFT · TAP TO EDIT</p><span class="pill dark">${icon(nextType === 'Night' ? 'moon' : 'sun', 16)} ${nextType} Shift</span></div><h2 class="shift-time">${nextShift?.time || '19:00 – 07:30'}</h2><p class="fine">${new Date().toLocaleDateString('en', { weekday: 'short', month: 'short', day: 'numeric' })} · starts at ${nextShift?.time?.split(' – ')[0] || '19:00'}</p></div><div class="card sleep-window"><div class="card-title-row"><p class="eyebrow">REST PLAN</p><span class="pill">After work</span></div><h2>Your sleep window</h2><p class="strong-time">09:00–15:30</p><span class="pill aqua">6h 30m</span><p class="fine sleep-copy">Plan time to rest after work and before your next commitment.</p></div>${timeline()}<div class="section-heading"><p class="eyebrow">AROUND YOUR SHIFT</p><h2>One useful next step</h2></div>${[['sun', 'LIGHT', 'Plan your light exposure', 'Think about the light you’ll have at work and on your commute.'], ['coffee', 'CAFFEINE', 'Check in on caffeine', 'Notice when you have caffeine and how it affects your rest later.'], ['bed', 'NAP', 'Make room for a nap', 'If you plan to nap, leave yourself time to wake before heading in.']].map(([iconName, label, title, detail]) => `<div class="card steps-card" role="button" tabindex="0" aria-label="${title}. ${detail}" data-action="wellbeing-tool" data-tool="${label.toLowerCase()}"><span class="step-icon">${icon(iconName, 14)}</span><div><p class="eyebrow">${label}</p><h3>${title}</h3><p>${detail}</p></div><span class="open-link">Open ${icon('arrow', 9)}</span></div>`).join('')}<div class="card mint recovery-card"><p class="eyebrow">RECOVERY</p><h3>Build your sleep picture</h3><p class="fine">Add a sleep check-in after your next rest. Your recent entries will appear here.</p><button class="link-button" data-page="Recovery">View recovery ${icon('arrow', 10)}</button></div>`;
 }
 
 function weekCalendar() {
@@ -145,8 +150,8 @@ function weekCalendar() {
   if (!shifts.length) return '<div class="empty-note">No shifts planned this week. Add a shift to get started.</div>';
   return shifts.map((shift) => {
     const selected = state.selectedDate === shift.isoDate;
-    const today = shift.isoDate === '2026-10-15';
-    const past = shift.isoDate < '2026-10-15';
+    const today = shift.isoDate === demoToday;
+    const past = shift.isoDate < demoToday;
     const type = shift.type === 'Night Shift' ? 'night' : shift.type === 'Day Shift' ? 'day' : shift.type === 'Off' ? 'off' : 'sick';
     const statusIcon = type === 'night' ? 'moon' : type === 'day' ? 'sun' : type === 'off' ? 'calendar' : 'heart';
     const statusName = type === 'night' ? 'Night' : type === 'day' ? 'Day' : type === 'off' ? 'Off' : 'Sick';
@@ -169,7 +174,7 @@ function monthCalendar() {
     const shift = state.shifts.find((item) => item.isoDate === dateStr);
     const type = shift?.type === 'Day Shift' ? 'day' : shift?.type === 'Night Shift' ? 'night' : shift?.type === 'Sick' ? 'sick' : shift?.type === 'Off' ? 'off' : '';
     const marker = type ? `<span class="day-marker ${type}">${type === 'day' ? 'D' : type === 'night' ? 'N' : type === 'sick' ? 'S' : 'O'}</span>` : '';
-    const past = dateStr < '2026-10-15';
+    const past = dateStr < demoToday;
     return `<button class="day-cell ${state.selectedDate === dateStr ? 'selected' : ''} ${past ? 'past' : ''}" data-action="edit-date" data-date="${dateStr}" aria-label="${shift ? 'Edit' : 'Add'} shift on ${dateStr}${past ? ', past day' : ''}"><span>${currentDate}</span>${marker}</button>`;
   }).join('');
   return `<div class="month-grid-card"><div class="weekdays">${['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((day) => `<span>${day}</span>`).join('')}</div><div class="days">${cells}</div><div class="legend"><span><i class="day">D</i>Day</span><span><i class="night">N</i>Night</span><span><i class="off">O</i>Off</span><span><i class="sick">S</i>Sick</span></div></div>`;
@@ -182,10 +187,10 @@ function schedule() {
   const periodShifts = state.shifts.filter((shift) => shift.isoDate >= periodStart && shift.isoDate <= periodEnd);
   const workingShifts = periodShifts.filter((shift) => shift.type !== 'Off' && shift.type !== 'Sick');
   const hours = periodShifts.reduce((total, shift) => total + (shift.type === 'Off' || shift.type === 'Sick' ? 0 : Number(shift.hours ?? 12)), 0);
-  const referenceOctober = state.monthCursor === '2026-10-01';
-  const referenceWeek = state.weekStart === '2026-10-12';
-  const totalHours = state.scheduleView === 'Week' && referenceWeek && !state.scheduleChanged ? 49 : state.scheduleView === 'Month' && referenceOctober && !state.scheduleChanged ? 104 : hours;
-  const shiftCount = state.scheduleView === 'Week' && referenceWeek && !state.scheduleChanged ? 5 : state.scheduleView === 'Month' && referenceOctober && !state.scheduleChanged ? 6 : workingShifts.length;
+  const referenceOctober = state.monthCursor === demoMonthStart;
+  const referenceWeek = state.weekStart === mondayOfISO(demoToday);
+  const totalHours = hours;
+  const shiftCount = workingShifts.length;
   const periodName = state.scheduleView === 'Week' ? 'WEEK' : 'MONTH';
   const summary = `<div class="card schedule-summary"><p class="eyebrow">SCHEDULED THIS ${periodName}</p><strong>${totalHours}h</strong><p>${shiftCount} shifts · scheduled span; breaks not deducted.</p></div>`;
   const monthDate = dateFromISO(state.monthCursor);
@@ -193,7 +198,7 @@ function schedule() {
     ? `${formatDateShort(dateFromISO(state.weekStart))} – ${formatDateShort(weekEnd)}, ${weekEnd.getFullYear()}`
     : monthDate.toLocaleDateString('en', { month: 'long', year: 'numeric' }).toUpperCase();
   const dateNav = `<div class="calendar-nav"><button data-action="calendar-prev" aria-label="Previous ${state.scheduleView.toLowerCase()}">${icon('arrowLeft', 16)}</button><strong>${dateLabel}</strong><button data-action="calendar-next" aria-label="Next ${state.scheduleView.toLowerCase()}">${icon('arrow', 16)}</button></div>`;
-  return `<p class="eyebrow">YOUR WORK, AT A GLANCE</p><h1>Your schedule</h1><p class="subhead schedule-subhead">Plan work, rest and time away.</p><div class="segmented view-switch"><button class="segment-button ${state.scheduleView === 'Week' ? 'active' : ''}" data-view="Week">Week</button><button class="segment-button ${state.scheduleView === 'Month' ? 'active' : ''}" data-view="Month">Month</button></div>${dateNav}${summary}${state.scheduleView === 'Week' ? `<div class="week-list">${weekCalendar()}</div><button class="btn add-shift-button" data-action="add-shift">${icon('plus', 18)} Add shift</button><div class="card callout-blue schedule-tip"><span class="callout-icon">${icon('info', 16)}</span><p>Mark a day off or sick in one tap. Your personal schedule stays yours.</p></div>` : `${monthCalendar()}<div class="card callout-blue schedule-tip"><span class="callout-icon">${icon('info', 16)}</span><p>Tap any date to add a shift or edit the one scheduled. Mark a day off or sick in one tap. Your personal schedule stays yours.</p></div><button class="btn add-shift-button" data-action="add-shift">${icon('plus', 18)} Add shift</button>`}`;
+  return `<p class="eyebrow">YOUR WORK, AT A GLANCE</p><h1>Your schedule</h1><p class="subhead schedule-subhead">Plan work, rest and time away.</p><div class="segmented view-switch"><button class="segment-button ${state.scheduleView === 'Week' ? 'active' : ''}" data-view="Week" aria-pressed="${state.scheduleView === 'Week'}">Week</button><button class="segment-button ${state.scheduleView === 'Month' ? 'active' : ''}" data-view="Month" aria-pressed="${state.scheduleView === 'Month'}">Month</button></div>${dateNav}${summary}${state.scheduleView === 'Week' ? `<div class="week-list">${weekCalendar()}</div><button class="btn add-shift-button" data-action="add-shift">${icon('plus', 18)} Add shift</button><div class="card callout-blue schedule-tip"><span class="callout-icon">${icon('info', 16)}</span><p>Mark a day off or sick in one tap. Your personal schedule stays yours.</p></div>` : `${monthCalendar()}<div class="card callout-blue schedule-tip"><span class="callout-icon">${icon('info', 16)}</span><p>Tap any date to add a shift or edit the one scheduled. Mark a day off or sick in one tap. Your personal schedule stays yours.</p></div><button class="btn add-shift-button" data-action="add-shift">${icon('plus', 18)} Add shift</button>`}`;
 }
 
 function dateFromISO(value) {
@@ -222,7 +227,7 @@ function profileDetailPage() {
   if (detail === 'reminders') return `${back}<p class="eyebrow">BEFORE YOUR SHIFT</p><h1>Shift reminders</h1><p class="subhead">Choose when you would like a gentle reminder.</p><div class="card detail-card">${['At shift start', '30 minutes before', '1 hour before', '2 hours before', 'Off'].map((timing) => `<button class="detail-choice ${state.reminderTiming === timing ? 'selected' : ''}" data-reminder-timing="${timing}"><span>${timing}</span><span class="radio ${state.reminderTiming === timing ? 'checked' : ''}"></span></button>`).join('')}</div>`;
   if (detail === 'sleep-preferences') return `${back}<p class="eyebrow">PERSONALIZE YOUR PLAN</p><h1>Sleep preferences</h1><p class="subhead">Shape recovery guidance around your routine.</p><div class="card detail-card"><h2>Sleep window timing</h2>${['After work', 'Before work', 'Split rest'].map((timing) => `<button class="detail-choice ${state.sleepPreference === timing ? 'selected' : ''}" data-sleep-preference="${timing}"><span>${timing}</span><span class="radio ${state.sleepPreference === timing ? 'checked' : ''}"></span></button>`).join('')}<div class="settings-divider"></div><label class="field-label sleep-goal-control">SLEEP GOAL<select class="field sleep-goal-select" data-sleep-goal><option ${state.sleepGoal === '7 hours' ? 'selected' : ''}>7 hours</option><option ${state.sleepGoal === '8 hours' ? 'selected' : ''}>8 hours</option><option ${state.sleepGoal === '9 hours' ? 'selected' : ''}>9 hours</option></select></label></div>`;
   if (detail === 'data') return `${back}<p class="eyebrow">YOUR INFORMATION</p><h1>Personal data</h1><p class="subhead">Your wellbeing information belongs to you.</p><div class="card detail-card"><div class="privacy-intro">${icon('heart', 22)}<strong>Your data stays personal.</strong></div><p class="detail-copy">Sleep check-ins and shift details are used to shape your personal recovery view. This prototype stores changes in this browser session.</p><button class="detail-action" data-action="export-data">${icon('arrow', 17)} Export my data</button><button class="detail-action danger" data-action="delete-data">Delete my check-ins</button></div>`;
-  return `${back}<p class="eyebrow">YOUR PRIVACY</p><h1>Hospital data sharing</h1><p class="subhead">Your schedule and recovery information stay yours.</p><div class="card detail-card sharing-setting"><span class="setting-icon">${icon('building', 22)}</span><div><h2>Share with my hospital</h2><p class="fine">${state.hospitalSharing ? 'Your hospital can view the information you choose to share.' : 'Off. Your hospital cannot see your personal recovery information.'}</p></div><button class="switch ${state.hospitalSharing ? 'on' : ''}" data-action="toggle-sharing" aria-label="Toggle hospital data sharing"></button></div><div class="card privacy-note-card">${icon('info', 17)} You can change this choice at any time.</div>`;
+  return `${back}<p class="eyebrow">YOUR PRIVACY</p><h1>Hospital data sharing</h1><p class="subhead">Your schedule and recovery information stay yours.</p><div class="card detail-card sharing-setting"><span class="setting-icon">${icon('building', 22)}</span><div><h2>Share with my hospital</h2><p class="fine">${state.hospitalSharing ? 'Your hospital can view the information you choose to share.' : 'Off. Your hospital cannot see your personal recovery information.'}</p></div><button class="switch ${state.hospitalSharing ? 'on' : ''}" data-action="toggle-sharing" aria-label="Toggle hospital data sharing" role="switch" aria-checked="${state.hospitalSharing}"></button></div><div class="card privacy-note-card">${icon('info', 17)} You can change this choice at any time.</div>`;
 }
 
 function loadingScreen() {
@@ -234,16 +239,13 @@ function guestPreview() {
   return `<p class="eyebrow">A PREVIEW OF YOUR PERSONAL SPACE</p><h1>${title}</h1><p class="subhead">Your personal Circadia plan will appear here.</p><div class="ghost-content" aria-label="Preview of this screen"><div class="skeleton-card"><i class="skeleton-line wide"></i><i class="skeleton-line medium"></i><i class="skeleton-line short"></i><div class="skeleton-block"></div></div><div class="skeleton-card"><i class="skeleton-line medium"></i><i class="skeleton-line wide"></i><i class="skeleton-line short"></i></div><div class="skeleton-card compact"><i class="skeleton-line wide"></i><i class="skeleton-line medium"></i></div></div><div class="card guest-prompt"><p class="eyebrow">MAKE IT YOURS</p><h2>Start with your own shift plan</h2><p class="fine">Create an account or log in to save your profile, shifts and check-ins. You can also go back and set up your schedule first.</p><button class="btn" data-action="auth-create">Create an account <span>${icon('arrow', 16)}</span></button><button class="btn ghost" data-action="auth-login">Log in</button><button class="guest-onboarding-link" data-action="return-onboarding">Go back to onboarding</button></div>`;
 }
 
-function notificationCenterLegacy() {
-  return `<p class="eyebrow">YOUR UPDATES</p><div class="notification-title"><h1>Notifications</h1><button class="text-action" data-action="mark-read">Mark all read</button></div><div class="notification-list"><button class="card notification-card" data-page="Schedule"><span class="notification-icon">${icon('moon', 19)}</span><span><span class="eyebrow">UPCOMING SHIFT</span><strong>Your night shift starts at 19:00</strong><span class="fine">Take a moment to plan rest before work.</span><small>Today · 1 hour ago</small></span></button><button class="card notification-card" data-page="Today"><span class="notification-icon">${icon('bed', 19)}</span><span><span class="eyebrow">REST PLAN</span><strong>Your sleep window is ready</strong><span class="fine">Your plan is shaped around your upcoming shifts.</span><small>Today · 8:00 AM</small></span></button><button class="card notification-card ${state.readNotifications ? 'read' : ''}" data-page="Recovery"><span class="notification-icon">${icon('heart', 19)}</span><span><span class="eyebrow">RECOVERY</span><strong>Small check-ins add up</strong><span class="fine">Add a sleep check-in after your next rest.</span><small>Yesterday</small></span></button></div><div class="card notification-privacy">${icon('info', 16)} Notifications are private to you.</div>`;
-}
 
 function notificationCenter() {
   const unread = state.notificationItems.filter((item) => !item.read).length;
   const list = state.notificationItems.length
     ? `<div class="notification-list">${state.notificationItems.map((item) => `<div class="notification-swipe-wrap"><span class="swipe-hint swipe-hint-read">${icon('check', 17)} Mark as read</span><span class="swipe-hint swipe-hint-delete">Delete ${icon('trash', 17)}</span><button class="card notification-card ${item.read ? 'read' : 'unread'}" data-action="open-notification" data-notification-id="${item.id}" data-target-page="${item.page}"><span class="notification-icon">${icon(item.icon, 19)}</span><span class="notification-copy"><span class="notification-meta"><span class="eyebrow">${item.category}</span>${item.read ? '<span class="read-label">Read</span>' : '<i class="unread-indicator" aria-label="Unread"></i>'}</span><strong>${escapeHtml(item.title)}</strong><span class="fine">${escapeHtml(item.message)}</span><small>${escapeHtml(item.time)}</small></span></button></div>`).join('')}</div>`
     : `<div class="card empty-notifications"><span class="notification-empty-icon">${icon('bell', 22)}</span><h2>You’re all caught up</h2><p class="fine">New shift and recovery updates will appear here.</p></div>`;
-  return `<div class="notification-overlay"><button class="notification-scrim" data-action="close-notifications" aria-label="Close notifications"></button><section class="notification-sheet" role="dialog" aria-modal="true" aria-labelledby="notification-heading"><header class="notification-sheet-head"><span class="eyebrow">YOUR UPDATES${unread ? ` · ${unread} NEW` : ''}</span><button class="notification-close" data-action="close-notifications" aria-label="Close">×</button><h1 id="notification-heading">Notifications</h1></header><div class="notification-scroll-content">${list}<div class="card notification-privacy">${icon('info', 16)} Notifications are private to you.</div></div><footer class="notification-actions"><button class="text-action" data-action="mark-read" ${unread ? '' : 'disabled'}>Mark all read</button><button class="text-action danger-text" data-action="delete-all-notifications" ${state.notificationItems.length ? '' : 'disabled'}>Delete all</button></footer></section></div>`;
+  return `<div class="notification-overlay"><button class="notification-scrim" data-action="close-notifications" aria-label="Close notifications"></button><section class="notification-sheet" role="dialog" aria-modal="true" aria-labelledby="notification-heading"><header class="notification-sheet-head"><span class="eyebrow">YOUR UPDATES${unread ? ` · ${unread} NEW` : ''}</span><button class="notification-close" data-action="close-notifications" aria-label="Close">×</button><h1 id="notification-heading">Notifications</h1></header><div class="notification-scroll-content">${list}<div class="card notification-privacy">${icon('info', 16)} Notifications are private to you.</div></div><footer class="notification-actions"><button class="text-action" data-action="mark-read" ${unread ? '' : 'disabled'}>Mark all read</button><button class="text-action danger-text" data-action="delete-all-notifications" ${state.notificationItems.length ? '' : 'disabled'}>Delete all</button></footer></section></div><p class="frame-caption">Circadia · interactive prototype for shift-aware recovery</p></div>`;
 }
 
 function openShiftEditor(dateISO, returnPage = state.page, forceNew = false) {
@@ -316,7 +318,7 @@ function recovery() {
 }
 
 function preference(label, detail, on) {
-  return `<div class="toggle-row"><span><strong>${label}</strong><small>${detail}</small></span><button class="switch ${on ? 'on' : ''}" data-toggle-pref="${label}" aria-label="Toggle ${label}"></button></div>`;
+  return `<div class="toggle-row"><span><strong>${label}</strong><small>${detail}</small></span><button class="switch ${on ? 'on' : ''}" data-toggle-pref="${label}" aria-label="Toggle ${label}" role="switch" aria-checked="${on}"></button></div>`;
 }
 
 function profileLegacy() {
@@ -392,10 +394,6 @@ function hoursBetween(start, end) {
   return Math.round(minutes / 60 * 10) / 10;
 }
 
-function modal() {
-  if (!state.showAddShift) return '';
-  return `<div class="modal-backdrop" data-action="modal-backdrop"><section class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title"><div class="modal-head"><h2 id="modal-title">Add a shift</h2><button class="close-button" data-action="close-modal" aria-label="Close">×</button></div><p class="helper">Add an upcoming shift to your roster.</p><label class="field-label">Date<input class="field" type="date" id="shift-date" value="2026-10-19"></label><label class="field-label">Shift type<select class="field" id="shift-type"><option>Day shift</option><option>Night shift</option><option>Rest day</option></select></label><div class="field-row"><label class="field-label">Starts<input class="field" type="time" id="shift-start" value="19:00"></label><label class="field-label">Ends<input class="field" type="time" id="shift-end" value="07:30"></label></div><div style="height:10px"></div><button class="btn" data-action="save-shift">Save shift</button></section></div>`;
-}
 
 function pageContent() {
   if (state.page === 'onboarding') return onboarding();
@@ -417,7 +415,7 @@ function render() {
   const onboardingPage = state.page === 'onboarding';
   const loading = state.page === 'BuildingPlan';
   const auth = state.page === 'Auth';
-  root.innerHTML = `<div class="shell"><section class="app-frame" aria-label="Circadia shift-aware recovery prototype">${statusBar()}${onboardingPage || loading || auth ? '' : header()}<div class="screen ${onboardingPage ? 'onboarding' : ''} ${loading ? 'loading-screen' : ''} ${auth ? 'auth-screen' : ''}">${pageContent()}</div>${onboardingPage || loading || auth ? '' : nav()}${state.notificationOpen ? notificationCenter() : ''}<div class="toast" id="toast" role="status" aria-live="polite"><span class="toast-mark">${icon('info', 16)}</span><span class="toast-message"></span><button class="toast-dismiss" data-action="dismiss-toast" aria-label="Dismiss message">×</button></div>${modal()}</section></div>`;
+  root.innerHTML = `<div class="shell"><div class="phone-wrap"><span class="phone-btn phone-btn-power" aria-hidden="true"></span><span class="phone-btn phone-btn-vol-up" aria-hidden="true"></span><span class="phone-btn phone-btn-vol-down" aria-hidden="true"></span><section class="app-frame" aria-label="Circadia shift-aware recovery prototype">${statusBar()}${onboardingPage || loading || auth ? '' : header()}<div class="screen ${onboardingPage ? 'onboarding' : ''} ${loading ? 'loading-screen' : ''} ${auth ? 'auth-screen' : ''}">${pageContent()}</div>${onboardingPage || loading || auth ? '' : nav()}${state.notificationOpen ? notificationCenter() : ''}<div class="toast" id="toast" role="status" aria-live="polite"><span class="toast-mark">${icon('info', 16)}</span><span class="toast-message"></span><button class="toast-dismiss" data-action="dismiss-toast" aria-label="Dismiss message">×</button></div></section></div><p class="frame-caption">Circadia · interactive prototype for shift-aware recovery</p></div>`;
   syncToast();
   requestAnimationFrame(() => {
     const screen = root.querySelector('.screen');
@@ -594,6 +592,7 @@ root.addEventListener('pointerup', (event) => finishNotificationSwipe(event));
 root.addEventListener('pointercancel', (event) => finishNotificationSwipe(event, true));
 
 root.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape' && state.notificationOpen) { state.notificationOpen = false; render(); return; }
   const card = event.target.closest?.('.steps-card[role="button"]');
   if (!card || !['Enter', ' '].includes(event.key)) return;
   event.preventDefault();

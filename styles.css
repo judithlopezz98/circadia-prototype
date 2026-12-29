@@ -748,3 +748,32 @@ input[type=range] { width: 100%; accent-color: var(--deep); height: 12px; }
 .tool-note { display: flex; align-items: center; gap: 10px; padding: 14px!important; background: var(--lavender)!important; color: var(--muted); font-size: 13px; }
 .tool-note .ui-icon { flex: 0 0 auto; width: 20px; height: 20px; }
 .tool-save { min-height: 49px; padding: 12px 14px; border-radius: 13px; font-size: 14px; }
+
+/* Phone frame presentation (desktop) + accessibility fixes, 2026-12-29. */
+body { background: linear-gradient(150deg, #d7f36a 0%, #9fe8d8 42%, #12b8a6 78%, #0b6e63 100%); }
+.shell { min-height: 100dvh; padding: 28px 20px 20px; display: grid; place-items: center; align-content: center; gap: 16px; }
+.phone-wrap { position: relative; }
+.phone-btn { position: absolute; width: 4px; border-radius: 3px; background: #0c1210; z-index: 0; }
+.phone-btn-power { right: -4px; top: 190px; height: 92px; }
+.phone-btn-vol-up { left: -4px; top: 168px; height: 56px; }
+.phone-btn-vol-down { left: -4px; top: 232px; height: 56px; }
+.app-frame { width: 417px; height: 876px; max-height: calc(100dvh - 96px); min-height: 600px; border: 12px solid #101613; border-radius: 56px; box-shadow: 0 34px 80px rgba(9, 45, 40, .38), 0 6px 18px rgba(9, 45, 40, .25), inset 0 0 0 2px #2a3531; }
+.app-frame::before { content: ''; position: absolute; z-index: 95; top: 10px; left: 50%; transform: translateX(-50%); width: 112px; height: 28px; border-radius: 20px; background: #101613; pointer-events: none; }
+.app-frame::after { content: ''; position: absolute; z-index: 95; bottom: 6px; left: 50%; transform: translateX(-50%); width: 134px; height: 5px; border-radius: 3px; background: rgba(23, 60, 54, .35); pointer-events: none; }
+.statusbar { padding-top: 14px; }
+.frame-caption { margin: 0; color: #0b3d35; font-size: 13px; font-weight: 600; letter-spacing: .02em; text-align: center; }
+.bottom-nav { padding-bottom: max(6px, env(safe-area-inset-bottom)); height: auto; min-height: 64px; }
+button:focus-visible, input:focus-visible, select:focus-visible, .steps-card:focus-visible { outline: 3px solid #0b6e63; outline-offset: 2px; }
+@media (max-width: 600px) {
+  body { background: var(--canvas); }
+  .shell { padding: 0; gap: 0; }
+  .phone-wrap { width: 100%; }
+  .phone-btn, .frame-caption { display: none; }
+  .app-frame { width: 100vw; height: 100dvh; max-height: none; min-height: 0; border: 0; border-radius: 0; box-shadow: none; }
+  .app-frame::before, .app-frame::after { display: none; }
+  .statusbar { display: none; }
+  .field, .auth-page .field, .add-form .field, .personal-fields .field, .cycle-entry-form .field { font-size: 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}
