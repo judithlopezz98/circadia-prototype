@@ -508,7 +508,7 @@ input[type=range] { width: 100%; accent-color: var(--deep); height: 12px; }
 .today-next-shift { cursor: pointer; }
 .today-next-shift:active { transform: scale(.99); }
 .bell-button { position: relative; }
-.notification-dot { position: absolute; top: 5px; right: 4px; width: 8px; height: 8px; border-radius: 50%; background: #d7f36a; border: 1px solid white; pointer-events: none; }
+.notification-dot { position: absolute; top: 4px; right: 3px; width: 10px; height: 10px; border-radius: 50%; background: #c81e3a; border: 2px solid white; box-shadow: 0 0 0 1px #8f1228; pointer-events: none; }
 .loading-screen { display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 80px 28px 38px!important; text-align: center; background: #f3f7f5; }
 .loading-brand { display: flex; align-items: center; gap: 10px; color: var(--ink); }
 .loading-brand strong { font-size: 23px; letter-spacing: -1px; }
@@ -696,7 +696,8 @@ input[type=range] { width: 100%; accent-color: var(--deep); height: 12px; }
 .profile-account-actions { display: grid; gap: 5px; }
 .profile-account-actions .btn { min-height: 44px; justify-content: center; margin: 3px 0 0; padding: 10px 12px; border-radius: 11px; font-size: 14px; text-align: center; }
 .profile-account-actions .btn.ghost { min-height: 42px; border: 1px solid #9eb6aa; color: var(--ink); }
-.cycle-symbol { width: 38px!important; height: 38px!important; flex: 0 0 38px; display: grid; place-items: center; border-radius: 10px; background: #173c36; color: #d7f36a; }
+.cycle-heading>.cycle-symbol { width: 38px!important; height: 38px!important; flex: 0 0 38px; display: grid; place-items: center; border-radius: 10px; background: #173c36!important; color: #ffffff; }
+.cycle-heading>.cycle-symbol .ui-icon { stroke-width: 2.4; }
 .cycle-symbol .ui-icon { width: 23px!important; height: 23px!important; }
 
 /* Muted completed dates make the current and upcoming shifts easier to scan. */
@@ -729,7 +730,7 @@ input[type=range] { width: 100%; accent-color: var(--deep); height: 12px; }
 .notification-card.read strong, .notification-card.read small { color: #73817d; }
 .notification-copy { flex: 1; }
 .notification-meta { width: 100%; display: flex; align-items: center; justify-content: space-between; }
-.unread-indicator { display: block; width: 9px; height: 9px; flex: 0 0 9px; margin-left: 8px; border-radius: 50%; background: #d7f36a; box-shadow: 0 0 0 2px #fff; }
+.unread-indicator { display: block; width: 10px; height: 10px; flex: 0 0 10px; margin-left: 8px; border-radius: 50%; background: #c81e3a; box-shadow: 0 0 0 2px #fff, 0 0 0 3px #8f1228; }
 .read-label { margin-left: 8px; color: #87938e; font-size: 10px; font-weight: 600; }
 .notification-card.unread .notification-icon { background: #dff4ef; }
 .notification-card.read .notification-icon { background: #e9efec; color: #788681; }
