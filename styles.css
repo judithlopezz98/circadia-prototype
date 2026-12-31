@@ -783,3 +783,8 @@ button:focus-visible, input:focus-visible, select:focus-visible, .steps-card:foc
   .shell { height: 100dvh; min-height: 0; padding: 12px; overflow: hidden; }
   .phone-wrap { transform: scale(min(1, calc((100dvh - 70px) / 868))); transform-origin: center center; }
 }
+.notification-sheet{padding-left:22px;padding-right:22px}
+.notification-list{padding:3px 4px 8px}
+.notification-swipe-wrap{border-radius:18px;box-shadow:0 0 0 1px #c9dcd5}
+.notification-card{border:1px solid #c9dcd5!important;border-radius:18px}
+.notification-actions{margin-left:-22px;margin-right:-22px;padding-left:22px;padding-right:22px}
